@@ -207,3 +207,42 @@ def test_embed_texts_handles_none_index_from_gemini_batch_response() -> None:
     assert len(vectors) == 2
     assert math.isclose(vectors[0][0], 0.6, rel_tol=1e-9)
     assert math.isclose(vectors[1][2], 1.0, rel_tol=1e-9)
+
+
+def test_embed_texts_parses_gemini_retry_in_body_hint() -> None:
+    settings = Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        llm_api_key=SecretStr("test-key"),
+        embedding_dimensions=3,
+        llm_max_retries=2,
+        llm_initial_backoff_seconds=1.0,
+        llm_max_backoff_seconds=64.0,
+    )
+
+    attempts = {"count": 0}
+
+    def handler(_kwargs: dict[str, Any]) -> SimpleNamespace:
+        attempts["count"] += 1
+        if attempts["count"] == 1:
+            req = httpx.Request("POST", "https://generativelanguage.googleapis.com/v1beta/openai/")
+            resp = httpx.Response(status_code=429, request=req)
+            raise RateLimitError(
+                "Quota exceeded. Please retry in 24.5s.",
+                response=resp,
+                body={"error": "RESOURCE_EXHAUSTED"},
+            )
+        return _make_embedding_response([(0, [0.0, 3.0, 4.0])])
+
+    fake_openai = _FakeOpenAIClient(handler)
+    sleeps: list[float] = []
+    client = OpenAICompatibleClient(
+        settings,
+        client=fake_openai,  # type: ignore[arg-type]
+        sleep_fn=sleeps.append,
+        jitter_fn=lambda _a, _b: 0.0,
+    )
+
+    vec = client.embed_text("retry hint test")
+    assert len(sleeps) == 1
+    assert math.isclose(sleeps[0], 25.5, rel_tol=1e-9)
+    assert math.isclose(vec[2], 0.8, rel_tol=1e-9)

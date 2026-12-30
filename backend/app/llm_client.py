@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import math
 import random
+import re
 import time
 from collections.abc import Callable, Sequence
 from typing import Any
@@ -14,6 +15,9 @@ from openai import APIConnectionError, APIStatusError, OpenAI, RateLimitError
 from app.config import Settings
 
 logger = logging.getLogger(__name__)
+
+_GEMINI_RETRY_IN_RE = re.compile(r"retry in\s+(\d+(?:\.\d+)?)s", re.IGNORECASE)
+_GEMINI_RETRY_DELAY_RE = re.compile(r"['\"]retryDelay['\"]\s*:\s*['\"](\d+(?:\.\d+)?)s['\"]")
 
 
 def l2_normalize(vector: Sequence[float]) -> list[float]:
@@ -34,19 +38,30 @@ def l2_normalize(vector: Sequence[float]) -> list[float]:
 
 
 def _extract_retry_after(error: RateLimitError) -> float | None:
-    """Parse HTTP Retry-After header seconds if provided by the upstream API."""
+    """Parse HTTP Retry-After header or Gemini RPC retryDelay hint if present."""
     response = getattr(error, "response", None)
     headers = getattr(response, "headers", None)
-    if not headers:
-        return None
-    raw_value = headers.get("retry-after") or headers.get("Retry-After")
-    if raw_value is None:
-        return None
-    try:
-        parsed = float(raw_value)
-    except (TypeError, ValueError):
-        return None
-    return parsed if parsed > 0 else None
+    if headers:
+        raw_value = headers.get("retry-after") or headers.get("Retry-After")
+        if raw_value is not None:
+            try:
+                parsed = float(raw_value)
+                if parsed > 0:
+                    return parsed
+            except (TypeError, ValueError):
+                pass
+
+    message = str(error)
+    for pattern in (_GEMINI_RETRY_IN_RE, _GEMINI_RETRY_DELAY_RE):
+        match = pattern.search(message)
+        if match:
+            try:
+                parsed = float(match.group(1))
+                if parsed > 0:
+                    return parsed + 1.0
+            except ValueError:
+                pass
+    return None
 
 
 class OpenAICompatibleClient:

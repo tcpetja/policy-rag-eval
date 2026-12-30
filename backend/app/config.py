@@ -47,9 +47,9 @@ class Settings(BaseSettings):
 
     # Batching, retries, and ingestion throttling
     embedding_batch_size: int = Field(default=32, ge=1, le=256)
-    llm_max_retries: int = Field(default=5, ge=0, le=12)
+    llm_max_retries: int = Field(default=6, ge=0, le=12)
     llm_initial_backoff_seconds: float = Field(default=1.0, gt=0.0, le=60.0)
-    llm_max_backoff_seconds: float = Field(default=32.0, gt=0.0, le=300.0)
+    llm_max_backoff_seconds: float = Field(default=64.0, gt=0.0, le=300.0)
     ingest_request_delay_seconds: float = Field(default=0.5, ge=0.0, le=30.0)
 
     # Supabase database settings
