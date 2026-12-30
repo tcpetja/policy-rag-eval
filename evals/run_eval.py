@@ -148,7 +148,7 @@ def _is_retryable_error(exc: BaseException) -> bool:
         visited.add(id(current))
         text = f"{type(current).__name__}: {current}".lower()
         # Daily free-tier quota exhaustion resets hours later; fail fast to preserve checkpoints.
-        if "requests per day" in text or "generate_content_free_tier_requests" in text:
+        if "requests per day" in text or "generaterequestsperday" in text:
             return False
         status_code = getattr(current, "status_code", None)
         if status_code in {429, 500, 502, 503, 504}:
