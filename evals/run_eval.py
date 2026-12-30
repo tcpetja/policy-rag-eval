@@ -189,8 +189,10 @@ class RagasJudge:
         max_wait_seconds: float = 64.0,
         max_workers: int = 1,
         request_delay_seconds: float = 0.75,
+        judge_rpm: float = 0.0,
         answer_relevancy_strictness: int = 2,
     ) -> None:
+        import httpx
         import instructor
         from openai import AsyncOpenAI
         from ragas import RunConfig
@@ -227,11 +229,31 @@ class RagasJudge:
         self._request_delay_seconds = request_delay_seconds
         self._max_workers = max(1, max_workers)
 
+        http_client: httpx.AsyncClient | None = None
+        if judge_rpm > 0:
+            min_interval = 60.0 / float(judge_rpm)
+            pace_lock = asyncio.Lock()
+            last_request_ts = [0.0]
+
+            async def _pace_request(_request: httpx.Request) -> None:
+                async with pace_lock:
+                    now = time.monotonic()
+                    wait_s = min_interval - (now - last_request_ts[0])
+                    if wait_s > 0:
+                        await asyncio.sleep(wait_s)
+                    last_request_ts[0] = time.monotonic()
+
+            http_client = httpx.AsyncClient(
+                timeout=httpx.Timeout(90.0),
+                event_hooks={"request": [_pace_request]},
+            )
+
         self._async_client = AsyncOpenAI(
             api_key=settings.require_llm_api_key(),
             base_url=settings.llm_base_url,
-            max_retries=4,  # Retry transient 429/503 per sub-call before outer metric retry.
+            max_retries=8,  # Cover full 60s quota window per sub-call without restarting metric.
             timeout=90.0,
+            http_client=http_client,
         )
         self._judge_llm = llm_factory(
             model=settings.llm_model,
@@ -621,6 +643,7 @@ async def run_evaluation(args: argparse.Namespace) -> dict[str, Any]:
         max_wait_seconds=settings.llm_max_backoff_seconds,
         max_workers=args.max_workers,
         request_delay_seconds=args.judge_delay_seconds,
+        judge_rpm=args.judge_rpm,
     )
 
     started = time.perf_counter()
@@ -749,6 +772,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         type=float,
         default=0.5,
         help="Throttle pause between Ragas metric LLM calls in seconds (default: 0.5).",
+    )
+    parser.add_argument(
+        "--judge-rpm",
+        type=float,
+        default=14.0,
+        help="Max judge requests per minute (0 disables RPM pacing; default: 14).",
     )
     parser.add_argument(
         "--timeout-seconds",
