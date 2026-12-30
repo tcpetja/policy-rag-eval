@@ -61,6 +61,13 @@ class Settings(BaseSettings):
         default=SecretStr(""),
         description="Supabase service_role or secret API key for backend ingestion.",
     )
+    supabase_publishable_key: str = Field(
+        default="",
+        description=(
+            "Optional Supabase publishable/anon key for the apikey header when "
+            "service_role credentials are injected via Authorization Bearer."
+        ),
+    )
 
     # Retrieval & FlashRank cross-encoder reranking settings
     enable_reranker: bool = Field(

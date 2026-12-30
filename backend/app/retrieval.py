@@ -152,10 +152,21 @@ class CrossEncoderReranker(Protocol):
 class SupabaseRetrievalStore:
     """Supabase PostgREST-backed retrieval store calling SQL-RBAC RPCs."""
 
-    def __init__(self, url: str, service_role_key: str) -> None:
+    def __init__(
+        self,
+        url: str,
+        service_role_key: str,
+        *,
+        publishable_key: str | None = None,
+    ) -> None:
         from supabase import create_client
 
-        self._client = create_client(url, service_role_key)
+        cleaned_pub = (publishable_key or "").strip()
+        if cleaned_pub:
+            self._client = create_client(url, cleaned_pub)
+            self._client.postgrest.auth(service_role_key)
+        else:
+            self._client = create_client(url, service_role_key)
 
     def vector_search(
         self,

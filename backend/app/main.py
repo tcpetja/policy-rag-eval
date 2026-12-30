@@ -76,7 +76,11 @@ class _ServiceContainer:
             except ValueError as exc:
                 raise UpstreamServiceError("Database configuration is incomplete.") from exc
 
-            store = SupabaseRetrievalStore(supabase_url, service_role_key)
+            store = SupabaseRetrievalStore(
+                supabase_url,
+                service_role_key,
+                publishable_key=self.settings.supabase_publishable_key or None,
+            )
             embedder = self._get_llm_client()
             reranker = (
                 FlashRankReranker(
@@ -110,7 +114,11 @@ class _ServiceContainer:
             if self._retrieval_service is not None:
                 return self._retrieval_service.check_db_connected()
             supabase_url, service_role_key = self.settings.require_supabase_credentials()
-            store = SupabaseRetrievalStore(supabase_url, service_role_key)
+            store = SupabaseRetrievalStore(
+                supabase_url,
+                service_role_key,
+                publishable_key=self.settings.supabase_publishable_key or None,
+            )
             return store.ping()
         except Exception:
             return False
