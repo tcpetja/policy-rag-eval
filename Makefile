@@ -1,4 +1,4 @@
-.PHONY: lint format test download-corpus ingest
+.PHONY: lint format test download-corpus ingest run-api
 
 PYTHON ?= python3
 
@@ -18,3 +18,6 @@ download-corpus:
 
 ingest:
 	PYTHONPATH=backend $(PYTHON) -m app.ingest
+
+run-api:
+	uvicorn app.main:app --app-dir backend --reload
