@@ -146,10 +146,13 @@ def _is_retryable_error(exc: BaseException) -> bool:
     visited: set[int] = set()
     while current is not None and id(current) not in visited:
         visited.add(id(current))
+        text = f"{type(current).__name__}: {current}".lower()
+        # Daily free-tier quota exhaustion resets hours later; fail fast to preserve checkpoints.
+        if "requests per day" in text or "generate_content_free_tier_requests" in text:
+            return False
         status_code = getattr(current, "status_code", None)
         if status_code in {429, 500, 502, 503, 504}:
             return True
-        text = f"{type(current).__name__}: {current}".lower()
         if any(
             token in text
             for token in (
@@ -184,6 +187,8 @@ class RagasJudge:
         settings: Settings,
         sync_llm_client: OpenAICompatibleClient,
         *,
+        judge_model: str | None = None,
+        retrieval_judge_model: str | None = None,
         max_retries: int = 6,
         timeout_seconds: float = 180.0,
         max_wait_seconds: float = 64.0,
@@ -217,6 +222,33 @@ class RagasJudge:
             async def aembed_text(self, text: str, **kwargs: Any) -> list[float]:
                 return await asyncio.to_thread(self._client.embed_text, text)
 
+        def _make_async_client(rpm: float) -> AsyncOpenAI:
+            http_client: httpx.AsyncClient | None = None
+            if rpm > 0:
+                min_interval = 60.0 / float(rpm)
+                pace_lock = asyncio.Lock()
+                last_request_ts = [0.0]
+
+                async def _pace_request(_request: httpx.Request) -> None:
+                    async with pace_lock:
+                        now = time.monotonic()
+                        wait_s = min_interval - (now - last_request_ts[0])
+                        if wait_s > 0:
+                            await asyncio.sleep(wait_s)
+                        last_request_ts[0] = time.monotonic()
+
+                http_client = httpx.AsyncClient(
+                    timeout=httpx.Timeout(90.0),
+                    event_hooks={"request": [_pace_request]},
+                )
+            return AsyncOpenAI(
+                api_key=settings.require_llm_api_key(),
+                base_url=settings.llm_base_url,
+                max_retries=4,
+                timeout=90.0,
+                http_client=http_client,
+            )
+
         self.run_config = RunConfig(
             timeout=int(timeout_seconds),
             max_retries=max_retries,
@@ -229,42 +261,34 @@ class RagasJudge:
         self._request_delay_seconds = request_delay_seconds
         self._max_workers = max(1, max_workers)
 
-        http_client: httpx.AsyncClient | None = None
-        if judge_rpm > 0:
-            min_interval = 60.0 / float(judge_rpm)
-            pace_lock = asyncio.Lock()
-            last_request_ts = [0.0]
+        gen_model = (judge_model or settings.llm_model).strip()
+        ret_model = (retrieval_judge_model or gen_model).strip()
 
-            async def _pace_request(_request: httpx.Request) -> None:
-                async with pace_lock:
-                    now = time.monotonic()
-                    wait_s = min_interval - (now - last_request_ts[0])
-                    if wait_s > 0:
-                        await asyncio.sleep(wait_s)
-                    last_request_ts[0] = time.monotonic()
-
-            http_client = httpx.AsyncClient(
-                timeout=httpx.Timeout(90.0),
-                event_hooks={"request": [_pace_request]},
-            )
-
-        self._async_client = AsyncOpenAI(
-            api_key=settings.require_llm_api_key(),
-            base_url=settings.llm_base_url,
-            max_retries=8,  # Cover full 60s quota window per sub-call without restarting metric.
-            timeout=90.0,
-            http_client=http_client,
+        self._async_client = _make_async_client(judge_rpm)
+        self._retrieval_async_client = (
+            _make_async_client(judge_rpm) if ret_model != gen_model else self._async_client
         )
+
         self._judge_llm = llm_factory(
-            model=settings.llm_model,
+            model=gen_model,
             provider="openai",
             client=self._async_client,
             mode=instructor.Mode.JSON,
         )
+        self._retrieval_judge_llm = (
+            llm_factory(
+                model=ret_model,
+                provider="openai",
+                client=self._retrieval_async_client,
+                mode=instructor.Mode.JSON,
+            )
+            if ret_model != gen_model
+            else self._judge_llm
+        )
         self._embeddings = _NormalizedGeminiRagasEmbedding(sync_llm_client)
 
-        self._context_precision = ContextPrecision(llm=self._judge_llm)
-        self._context_recall = ContextRecall(llm=self._judge_llm)
+        self._context_precision = ContextPrecision(llm=self._retrieval_judge_llm)
+        self._context_recall = ContextRecall(llm=self._retrieval_judge_llm)
         self._faithfulness = Faithfulness(llm=self._judge_llm)
         self._answer_relevancy = AnswerRelevancy(
             llm=self._judge_llm,
@@ -274,6 +298,8 @@ class RagasJudge:
 
     async def aclose(self) -> None:
         await self._async_client.close()
+        if self._retrieval_async_client is not self._async_client:
+            await self._retrieval_async_client.close()
 
     async def _call_metric_with_retry(
         self,
@@ -638,12 +664,15 @@ async def run_evaluation(args: argparse.Namespace) -> dict[str, Any]:
     judge = RagasJudge(
         settings,
         llm_client,
+        judge_model=args.judge_model,
+        retrieval_judge_model=args.retrieval_judge_model,
         max_retries=settings.llm_max_retries,
         timeout_seconds=args.timeout_seconds,
         max_wait_seconds=settings.llm_max_backoff_seconds,
         max_workers=args.max_workers,
         request_delay_seconds=args.judge_delay_seconds,
         judge_rpm=args.judge_rpm,
+        answer_relevancy_strictness=args.answer_relevancy_strictness,
     )
 
     started = time.perf_counter()
@@ -772,6 +801,22 @@ def build_arg_parser() -> argparse.ArgumentParser:
         type=float,
         default=0.5,
         help="Throttle pause between Ragas metric LLM calls in seconds (default: 0.5).",
+    )
+    parser.add_argument(
+        "--judge-model",
+        default=None,
+        help="Optional override model for Ragas judge calls (defaults to LLM_MODEL).",
+    )
+    parser.add_argument(
+        "--retrieval-judge-model",
+        default=None,
+        help="Optional separate judge model for retrieval metrics (context_precision/recall).",
+    )
+    parser.add_argument(
+        "--answer-relevancy-strictness",
+        type=int,
+        default=2,
+        help="Number of synthetic questions generated per AnswerRelevancy check (default: 2).",
     )
     parser.add_argument(
         "--judge-rpm",
