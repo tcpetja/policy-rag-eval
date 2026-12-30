@@ -11,7 +11,7 @@ format:
 	ruff check --config backend/pyproject.toml --fix .
 
 test:
-	PYTHONPATH=backend pytest -c backend/pyproject.toml backend/tests/
+	PYTHONPATH=backend $(PYTHON) -m pytest -c backend/pyproject.toml backend/tests/
 
 download-corpus:
 	$(PYTHON) scripts/download_corpus.py
