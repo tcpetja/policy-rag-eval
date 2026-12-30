@@ -171,6 +171,7 @@ def _is_retryable_error(exc: BaseException) -> bool:
                 "timed out",
                 "connection error",
                 "incomplete output",
+                "incompleteoutputexception",
                 "json",
             )
         ):
@@ -274,6 +275,7 @@ class RagasJudge:
             provider="openai",
             client=self._async_client,
             mode=instructor.Mode.JSON,
+            max_tokens=8192,
         )
         self._retrieval_judge_llm = (
             llm_factory(
@@ -281,6 +283,7 @@ class RagasJudge:
                 provider="openai",
                 client=self._retrieval_async_client,
                 mode=instructor.Mode.JSON,
+                max_tokens=8192,
             )
             if ret_model != gen_model
             else self._judge_llm
