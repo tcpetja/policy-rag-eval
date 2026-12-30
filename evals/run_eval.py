@@ -225,6 +225,7 @@ class RagasJudge:
         self._max_wait_seconds = max_wait_seconds
         self._timeout_seconds = timeout_seconds
         self._request_delay_seconds = request_delay_seconds
+        self._max_workers = max(1, max_workers)
 
         self._async_client = AsyncOpenAI(
             api_key=settings.require_llm_api_key(),
@@ -302,13 +303,16 @@ class RagasJudge:
         refused: bool,
     ) -> dict[str, float]:
         """Score retrieval and generation quality for a single answerable evaluation case."""
-        scores: dict[str, float] = {}
-
         if not retrieved_contexts:
-            scores["context_precision"] = 0.0
-            scores["context_recall"] = 0.0
-        else:
-            scores["context_precision"] = await self._call_metric_with_retry(
+            return {
+                "context_precision": 0.0,
+                "context_recall": 0.0,
+                "faithfulness": 0.0,
+                "answer_relevancy": 0.0,
+            }
+
+        async def _cp() -> float:
+            return await self._call_metric_with_retry(
                 "context_precision",
                 lambda: self._context_precision.ascore(
                     user_input=user_input,
@@ -316,10 +320,9 @@ class RagasJudge:
                     retrieved_contexts=retrieved_contexts,
                 ),
             )
-            if self._request_delay_seconds > 0:
-                await asyncio.sleep(self._request_delay_seconds)
 
-            scores["context_recall"] = await self._call_metric_with_retry(
+        async def _cr() -> float:
+            return await self._call_metric_with_retry(
                 "context_recall",
                 lambda: self._context_recall.ascore(
                     user_input=user_input,
@@ -327,33 +330,63 @@ class RagasJudge:
                     reference=reference,
                 ),
             )
-            if self._request_delay_seconds > 0:
-                await asyncio.sleep(self._request_delay_seconds)
 
-        if refused or not retrieved_contexts:
+        async def _faith() -> float:
+            return await self._call_metric_with_retry(
+                "faithfulness",
+                lambda: self._faithfulness.ascore(
+                    user_input=user_input,
+                    response=response,
+                    retrieved_contexts=retrieved_contexts,
+                ),
+            )
+
+        async def _rel() -> float:
+            return await self._call_metric_with_retry(
+                "answer_relevancy",
+                lambda: self._answer_relevancy.ascore(
+                    user_input=user_input,
+                    response=response,
+                ),
+            )
+
+        if self._max_workers > 1:
+            if refused:
+                cp, cr = await asyncio.gather(_cp(), _cr())
+                return {
+                    "context_precision": cp,
+                    "context_recall": cr,
+                    "faithfulness": 0.0,
+                    "answer_relevancy": 0.0,
+                }
+            cp, cr, faith, rel = await asyncio.gather(_cp(), _cr(), _faith(), _rel())
+            return {
+                "context_precision": cp,
+                "context_recall": cr,
+                "faithfulness": faith,
+                "answer_relevancy": rel,
+            }
+
+        scores: dict[str, float] = {}
+        scores["context_precision"] = await _cp()
+        if self._request_delay_seconds > 0:
+            await asyncio.sleep(self._request_delay_seconds)
+
+        scores["context_recall"] = await _cr()
+        if self._request_delay_seconds > 0:
+            await asyncio.sleep(self._request_delay_seconds)
+
+        if refused:
             # False refusal on an answerable question yields 0.0 generation quality (never NaN).
             scores["faithfulness"] = 0.0
             scores["answer_relevancy"] = 0.0
             return scores
 
-        scores["faithfulness"] = await self._call_metric_with_retry(
-            "faithfulness",
-            lambda: self._faithfulness.ascore(
-                user_input=user_input,
-                response=response,
-                retrieved_contexts=retrieved_contexts,
-            ),
-        )
+        scores["faithfulness"] = await _faith()
         if self._request_delay_seconds > 0:
             await asyncio.sleep(self._request_delay_seconds)
 
-        scores["answer_relevancy"] = await self._call_metric_with_retry(
-            "answer_relevancy",
-            lambda: self._answer_relevancy.ascore(
-                user_input=user_input,
-                response=response,
-            ),
-        )
+        scores["answer_relevancy"] = await _rel()
         return scores
 
 
@@ -414,8 +447,8 @@ def upsert_summary_json(path: Path, run_summary: dict[str, Any]) -> dict[str, An
 
 def build_rag_components(
     settings: Settings,
-) -> tuple[OpenAICompatibleClient, RecordingRetrievalService, RAGPipeline]:
-    """Instantiate the production RAG pipeline in-process with a recording retrieval proxy."""
+) -> tuple[OpenAICompatibleClient, RetrievalService]:
+    """Instantiate shared LLM client and RetrievalService for in-process evaluation."""
     supabase_url, service_role_key = settings.require_supabase_credentials()
     llm_client = OpenAICompatibleClient(settings)
     store = SupabaseRetrievalStore(
@@ -437,27 +470,27 @@ def build_rag_components(
         embedder=llm_client,
         reranker=reranker,
     )
+    return llm_client, retrieval_service
+
+
+async def evaluate_question(
+    question: GoldenEvalQuestion,
+    *,
+    settings: Settings,
+    mode: RetrievalMode,
+    top_k: int,
+    retrieval_service: RetrievalService,
+    llm_client: OpenAICompatibleClient,
+    judge: RagasJudge,
+    delay_seconds: float,
+) -> QuestionEvalRecord:
+    """Run one question through the live RAG pipeline and score with deterministic + Ragas eval."""
     recording_retrieval = RecordingRetrievalService(retrieval_service)
     pipeline = RAGPipeline(
         settings,
         retrieval_service=recording_retrieval,  # type: ignore[arg-type]
         llm_client=llm_client,
     )
-    return llm_client, recording_retrieval, pipeline
-
-
-async def evaluate_question(
-    question: GoldenEvalQuestion,
-    *,
-    mode: RetrievalMode,
-    top_k: int,
-    pipeline: RAGPipeline,
-    recording_retrieval: RecordingRetrievalService,
-    judge: RagasJudge,
-    delay_seconds: float,
-) -> QuestionEvalRecord:
-    """Run one question through the live RAG pipeline and score with deterministic + Ragas eval."""
-    recording_retrieval.last_result = None
     role_enum = UserRole(question.role)
 
     rag_result = await asyncio.to_thread(
@@ -579,7 +612,7 @@ async def run_evaluation(args: argparse.Namespace) -> dict[str, Any]:
             len(questions),
         )
 
-    llm_client, recording_retrieval, pipeline = build_rag_components(settings)
+    llm_client, retrieval_service = build_rag_components(settings)
     judge = RagasJudge(
         settings,
         llm_client,
@@ -593,38 +626,49 @@ async def run_evaluation(args: argparse.Namespace) -> dict[str, Any]:
     started = time.perf_counter()
     try:
         pending = [q for q in questions if q.id not in completed]
+        max_workers = max(1, int(args.max_workers))
         logger.info(
-            "Running experiment '%s' (mode=%s, total=%d, pending=%d, top_k=%d, delay=%.2fs).",
+            "Running experiment '%s' (mode=%s, total=%d, pending=%d, top_k=%d, workers=%d).",
             experiment_name,
             mode.value,
             len(questions),
             len(pending),
             args.top_k,
-            args.delay_seconds,
+            max_workers,
         )
-        for idx, question in enumerate(pending, start=1):
-            logger.info(
-                "[%d/%d] Evaluating %s (%s, role=%s)...",
-                idx,
-                len(pending),
-                question.id,
-                question.category,
-                question.role,
-            )
-            record = await evaluate_question(
-                question,
-                mode=mode,
-                top_k=args.top_k,
-                pipeline=pipeline,
-                recording_retrieval=recording_retrieval,
-                judge=judge,
-                delay_seconds=args.judge_delay_seconds,
-            )
-            completed[record.id] = record
-            append_checkpoint(checkpoint_path, record)
 
-            if args.delay_seconds > 0 and idx < len(pending):
-                await asyncio.sleep(args.delay_seconds)
+        semaphore = asyncio.Semaphore(max_workers)
+        checkpoint_lock = asyncio.Lock()
+
+        async def _run_one(idx: int, question: GoldenEvalQuestion) -> None:
+            async with semaphore:
+                logger.info(
+                    "[%d/%d] Evaluating %s (%s, role=%s)...",
+                    idx,
+                    len(pending),
+                    question.id,
+                    question.category,
+                    question.role,
+                )
+                record = await evaluate_question(
+                    question,
+                    settings=settings,
+                    mode=mode,
+                    top_k=args.top_k,
+                    retrieval_service=retrieval_service,
+                    llm_client=llm_client,
+                    judge=judge,
+                    delay_seconds=args.judge_delay_seconds,
+                )
+                async with checkpoint_lock:
+                    completed[record.id] = record
+                    append_checkpoint(checkpoint_path, record)
+                if args.delay_seconds > 0:
+                    await asyncio.sleep(args.delay_seconds)
+
+        await asyncio.gather(
+            *(_run_one(idx, q) for idx, q in enumerate(pending, start=1)),
+        )
     finally:
         await judge.aclose()
 
