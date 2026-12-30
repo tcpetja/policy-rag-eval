@@ -57,7 +57,16 @@ def test_l2_normalize_rejects_empty_and_zero_vectors() -> None:
         l2_normalize([0.0, 0.0, 0.0])
 
 
-def test_settings_defaults_to_gemini_openai_endpoint() -> None:
+def test_settings_defaults_to_gemini_openai_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
+    for var in (
+        "LLM_BASE_URL",
+        "LLM_API_KEY",
+        "LLM_MODEL",
+        "EMBEDDING_MODEL",
+        "EMBEDDING_DIMENSIONS",
+    ):
+        monkeypatch.delenv(var, raising=False)
+
     settings = Settings(_env_file=None)  # type: ignore[call-arg]
     assert settings.llm_base_url == "https://generativelanguage.googleapis.com/v1beta/openai/"
     assert settings.llm_model == "gemini-3.5-flash-lite"
@@ -167,3 +176,34 @@ def test_embed_texts_raises_when_429_retries_exhausted() -> None:
         client.embed_text("always rate limited")
 
     assert sleeps == [0.5, 1.0]
+
+
+def test_embed_texts_handles_none_index_from_gemini_batch_response() -> None:
+    settings = Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        llm_api_key=SecretStr("test-key"),
+        embedding_dimensions=3,
+        embedding_batch_size=2,
+        ingest_request_delay_seconds=0.0,
+    )
+
+    def gemini_style_handler(_kwargs: dict[str, Any]) -> SimpleNamespace:
+        return SimpleNamespace(
+            data=[
+                SimpleNamespace(index=None, embedding=[3.0, 4.0, 0.0]),
+                SimpleNamespace(index=None, embedding=[0.0, 0.0, 5.0]),
+            ]
+        )
+
+    fake_openai = _FakeOpenAIClient(gemini_style_handler)
+    client = OpenAICompatibleClient(
+        settings,
+        client=fake_openai,  # type: ignore[arg-type]
+        sleep_fn=lambda _s: None,
+        jitter_fn=lambda _a, _b: 0.0,
+    )
+
+    vectors = client.embed_texts(["first", "second"])
+    assert len(vectors) == 2
+    assert math.isclose(vectors[0][0], 0.6, rel_tol=1e-9)
+    assert math.isclose(vectors[1][2], 1.0, rel_tol=1e-9)

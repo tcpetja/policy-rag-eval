@@ -181,7 +181,11 @@ class OpenAICompatibleClient:
                 ),
             )
 
-            ordered = sorted(response.data, key=lambda item: item.index)
+            ordered = (
+                sorted(response.data, key=lambda item: item.index)
+                if all(item.index is not None for item in response.data)
+                else list(response.data)
+            )
             if len(ordered) != len(batch):
                 raise RuntimeError(
                     f"Embedding provider returned {len(ordered)} vectors for batch of {len(batch)}."
