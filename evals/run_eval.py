@@ -141,26 +141,39 @@ def _extract_retry_after_seconds(exc: Exception) -> float | None:
     return None
 
 
-def _is_retryable_error(exc: Exception) -> bool:
-    status_code = getattr(exc, "status_code", None)
-    if status_code in {429, 500, 502, 503, 504}:
-        return True
-    text = f"{type(exc).__name__}: {exc}".lower()
-    return any(
-        token in text
-        for token in (
-            "429",
-            "rate limit",
-            "resource_exhausted",
-            "quota",
-            "timeout",
-            "timed out",
-            "temporarily unavailable",
-            "connection error",
-            "incomplete output",
-            "json",
-        )
-    )
+def _is_retryable_error(exc: BaseException) -> bool:
+    current: BaseException | None = exc
+    visited: set[int] = set()
+    while current is not None and id(current) not in visited:
+        visited.add(id(current))
+        status_code = getattr(current, "status_code", None)
+        if status_code in {429, 500, 502, 503, 504}:
+            return True
+        text = f"{type(current).__name__}: {current}".lower()
+        if any(
+            token in text
+            for token in (
+                "429",
+                "500",
+                "502",
+                "503",
+                "504",
+                "rate limit",
+                "resource_exhausted",
+                "quota",
+                "unavailable",
+                "high demand",
+                "overloaded",
+                "timeout",
+                "timed out",
+                "connection error",
+                "incomplete output",
+                "json",
+            )
+        ):
+            return True
+        current = current.__cause__ or current.__context__
+    return False
 
 
 class RagasJudge:
@@ -172,7 +185,7 @@ class RagasJudge:
         sync_llm_client: OpenAICompatibleClient,
         *,
         max_retries: int = 6,
-        timeout_seconds: float = 90.0,
+        timeout_seconds: float = 180.0,
         max_wait_seconds: float = 64.0,
         max_workers: int = 1,
         request_delay_seconds: float = 0.75,
@@ -216,8 +229,8 @@ class RagasJudge:
         self._async_client = AsyncOpenAI(
             api_key=settings.require_llm_api_key(),
             base_url=settings.llm_base_url,
-            max_retries=0,  # Explicit exponential backoff with Retry-After parsing below.
-            timeout=timeout_seconds,
+            max_retries=4,  # Retry transient 429/503 per sub-call before outer metric retry.
+            timeout=90.0,
         )
         self._judge_llm = llm_factory(
             model=settings.llm_model,
@@ -696,8 +709,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--timeout-seconds",
         type=float,
-        default=90.0,
-        help="Per-metric LLM timeout in seconds (default: 90.0).",
+        default=180.0,
+        help="Per-metric LLM timeout in seconds (default: 180.0).",
     )
     parser.add_argument(
         "--output-dir",
