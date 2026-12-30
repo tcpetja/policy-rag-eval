@@ -1,0 +1,306 @@
+{
+  "version": "1.0.0",
+  "description": "30-question grounded enterprise compliance evaluation dataset covering POPIA Act 4 of 2013, BCEA Act 75 of 1997, and Internal AI Security Policy (POL-SEC-AI-2026-01) across 6 retrieval, synthesis, RBAC, and refusal categories.",
+  "questions": [
+    {
+      "id": "ek-01",
+      "category": "exact_keyword",
+      "role": "public",
+      "user_input": "Under POPIA Section 109, what is the maximum administrative fine the Information Regulator may specify in an infringement notice, and within how many days must the infringer respond and with what options?",
+      "reference_answer": "Under POPIA Section 109(2)(c), the administrative fine payable may not exceed R10 million (subject to subsection 10). Under Section 109(2)(d), not later than 30 days after the date of service of the infringement notice, the infringer may pay the administrative fine, make arrangements with the Regulator to pay the fine in instalments, or elect to be tried in court on a charge of having committed the alleged offence.",
+      "expected_source": "popia_act_4_of_2013.pdf",
+      "expected_section_hint": "Section 109",
+      "expect_refusal": false
+    },
+    {
+      "id": "ek-02",
+      "category": "exact_keyword",
+      "role": "public",
+      "user_input": "What are the two tiers of maximum imprisonment penalties prescribed under POPIA Section 107 for contraventions of the Act?",
+      "reference_answer": "Under POPIA Section 107, a person convicted of an offence is liable: (a) for a contravention of section 100, 103(1), 104(2), 105(1), or 106(1), (3), or (4), to a fine or to imprisonment for a period not exceeding 10 years, or to both a fine and such imprisonment; or (b) for a contravention of section 59, 101, 102, 103(2), or 104(1), to a fine or to imprisonment for a period not exceeding 12 months, or to both a fine and such imprisonment.",
+      "expected_source": "popia_act_4_of_2013.pdf",
+      "expected_section_hint": "Section 107",
+      "expect_refusal": false
+    },
+    {
+      "id": "ek-03",
+      "category": "exact_keyword",
+      "role": "public",
+      "user_input": "Under POPIA Section 72(1), on what grounds may a responsible party in the Republic transfer personal information about a data subject to a third party in a foreign country?",
+      "reference_answer": "Under POPIA Section 72(1), a responsible party may transfer personal information to a third party in a foreign country only if: (a) the recipient is subject to a law, binding corporate rules, or binding agreement providing an adequate level of protection substantially similar to POPIA's conditions and onward transfer rules; (b) the data subject consents to the transfer; (c) the transfer is necessary for performance of a contract between the data subject and the responsible party or pre-contractual measures at the data subject's request; (d) the transfer is necessary for the conclusion or performance of a contract in the data subject's interest between the responsible party and a third party; or (e) the transfer is for the benefit of the data subject where obtaining consent is not reasonably practicable and the data subject would likely give consent if it were.",
+      "expected_source": "popia_act_4_of_2013.pdf",
+      "expected_section_hint": "Section 72",
+      "expect_refusal": false
+    },
+    {
+      "id": "ek-04",
+      "category": "exact_keyword",
+      "role": "public",
+      "user_input": "According to BCEA Section 10(1) and 10(2), what are the maximum daily and weekly overtime limits and the minimum overtime wage rate?",
+      "reference_answer": "Under BCEA Section 10(1), an employer may not require or permit an employee to work overtime except in accordance with an agreement, and may not require or permit more than three hours of overtime a day or ten hours of overtime a week. Under Section 10(2), an employer must pay an employee at least one and one-half times the employee's wage for overtime worked.",
+      "expected_source": "bcea_act_75_of_1997.pdf",
+      "expected_section_hint": "Section 10",
+      "expect_refusal": false
+    },
+    {
+      "id": "ek-05",
+      "category": "exact_keyword",
+      "role": "public",
+      "user_input": "Under BCEA Section 14(1) and 14(2), when must an employer grant a meal interval, how long must it be, and what duties may an employee perform during it?",
+      "reference_answer": "Under BCEA Section 14(1), an employer must give an employee who works continuously for more than five hours a meal interval of at least one continuous hour. Under Section 14(2), during a meal interval an employee may be required or permitted to perform only duties that cannot be left unattended and cannot be performed by another employee.",
+      "expected_source": "bcea_act_75_of_1997.pdf",
+      "expected_section_hint": "Section 14",
+      "expect_refusal": false
+    },
+    {
+      "id": "ek-06",
+      "category": "exact_keyword",
+      "role": "public",
+      "user_input": "Under BCEA Section 37(1), what are the statutory minimum notice periods required to terminate a contract of employment based on length of service?",
+      "reference_answer": "Under BCEA Section 37(1), a contract of employment may be terminated only on notice of not less than: (a) one week if the employee has been employed for four weeks or less; (b) two weeks if the employee has been employed for more than four weeks but not more than one year; and (c) four weeks if the employee has been employed for one year or more, or is a farm worker or domestic worker who has been employed for more than four weeks.",
+      "expected_source": "bcea_act_75_of_1997.pdf",
+      "expected_section_hint": "Section 37",
+      "expect_refusal": false
+    },
+    {
+      "id": "ek-07",
+      "category": "exact_keyword",
+      "role": "public",
+      "user_input": "Under BCEA Section 41(2), how much severance pay must an employer pay an employee dismissed for operational requirements?",
+      "reference_answer": "Under BCEA Section 41(2), an employer must pay an employee dismissed for reasons based on the employer's operational requirements severance pay equal to at least one week's remuneration for each completed year of continuous service with that employer, calculated in accordance with section 35.",
+      "expected_source": "bcea_act_75_of_1997.pdf",
+      "expected_section_hint": "Section 41",
+      "expect_refusal": false
+    },
+    {
+      "id": "sem-01",
+      "category": "semantic",
+      "role": "public",
+      "user_input": "When an unauthorized person accesses or acquires customer personal data held by an organization, who must be notified and under what limited circumstance may informing affected individuals be delayed?",
+      "reference_answer": "Under POPIA Section 22(1)-(3), where there are reasonable grounds to believe personal information has been accessed or acquired by an unauthorised person, the responsible party must notify both the Information Regulator and the affected data subject (unless the data subject's identity cannot be established) as soon as reasonably possible after discovery. Notification to the data subject may only be delayed if a public body responsible for the prevention, detection, or investigation of offences, or the Regulator, determines that notification will impede a criminal investigation by that public body.",
+      "expected_source": "popia_act_4_of_2013.pdf",
+      "expected_section_hint": "Section 22",
+      "expect_refusal": false
+    },
+    {
+      "id": "sem-02",
+      "category": "semantic",
+      "role": "public",
+      "user_input": "Which sensitive categories of personal data are generally prohibited from being processed under South African data privacy legislation?",
+      "reference_answer": "Under POPIA Section 26, a responsible party may generally not process special personal information concerning a data subject's religious or philosophical beliefs, race or ethnic origin, trade union membership, political persuasion, health or sex life, biometric information, or criminal behaviour relating to the alleged commission of an offence or related proceedings.",
+      "expected_source": "popia_act_4_of_2013.pdf",
+      "expected_section_hint": "Section 26",
+      "expect_refusal": false
+    },
+    {
+      "id": "sem-03",
+      "category": "semantic",
+      "role": "public",
+      "user_input": "When is a business allowed to send unsolicited promotional emails or SMS messages to an existing customer without first obtaining opt-in consent?",
+      "reference_answer": "Under POPIA Section 69(1)(b) and 69(3), a responsible party may send electronic direct marketing to an existing customer only if: (a) the contact details were obtained in the context of the sale of a product or service; (b) the marketing is for the responsible party's own similar products or services; and (c) the customer was given a reasonable, free-of-charge opportunity to object both when the details were collected and on each subsequent marketing communication.",
+      "expected_source": "popia_act_4_of_2013.pdf",
+      "expected_section_hint": "Section 69",
+      "expect_refusal": false
+    },
+    {
+      "id": "sem-04",
+      "category": "semantic",
+      "role": "public",
+      "user_input": "What safeguards protect a person when an organization makes a decision with legal or substantial impact solely through automated profiling?",
+      "reference_answer": "Under POPIA Section 71, a data subject may not be subjected to a decision with legal consequences or substantial effect based solely on automated processing intended to profile them (such as work performance, creditworthiness, reliability, location, health, preferences, or conduct), unless taken for a contract or governed by law or code of conduct with appropriate safeguards. Those appropriate measures must give the data subject an opportunity to make representations about the decision and require the responsible party to provide sufficient information about the underlying logic of the automated processing.",
+      "expected_source": "popia_act_4_of_2013.pdf",
+      "expected_section_hint": "Section 71",
+      "expect_refusal": false
+    },
+    {
+      "id": "sem-05",
+      "category": "semantic",
+      "role": "public",
+      "user_input": "Which overnight hours qualify as night shifts under South African employment law, and what two main requirements must an employer satisfy before requiring staff to work those hours?",
+      "reference_answer": "Under BCEA Section 17(1)-(2), night work means work performed after 18:00 and before 06:00 the next day. An employer may only require or permit an employee to perform night work if agreed and if: (a) the employee is compensated by an allowance (such as a shift allowance) or a reduction of working hours; and (b) transportation is available between the employee's residence and the workplace at the start and end of the shift.",
+      "expected_source": "bcea_act_75_of_1997.pdf",
+      "expected_section_hint": "Section 17",
+      "expect_refusal": false
+    },
+    {
+      "id": "sem-06",
+      "category": "semantic",
+      "role": "public",
+      "user_input": "How long is a pregnant worker entitled to take off around childbirth, when can she start this leave, and how soon after giving birth is she barred from returning to work?",
+      "reference_answer": "Under BCEA Section 25(1)-(3), an employee is entitled to at least four consecutive months of maternity leave. She may commence maternity leave at any time from four weeks before the expected date of birth (unless otherwise agreed), or earlier if certified necessary by a medical practitioner or midwife. No employee may work for six weeks after the birth of her child unless a medical practitioner or midwife certifies that she is fit to do so.",
+      "expected_source": "bcea_act_75_of_1997.pdf",
+      "expected_section_hint": "Section 25",
+      "expect_refusal": false
+    },
+    {
+      "id": "sem-07",
+      "category": "semantic",
+      "role": "public",
+      "user_input": "What is the minimum age below which it is illegal to employ a child under South African basic employment legislation?",
+      "reference_answer": "Under BCEA Section 43(1), no person may employ a child who is under 15 years of age, or who is under the minimum school-leaving age in terms of any law if that age is 15 or older.",
+      "expected_source": "bcea_act_75_of_1997.pdf",
+      "expected_section_hint": "Section 43",
+      "expect_refusal": false
+    },
+    {
+      "id": "mh-01",
+      "category": "multi_hop",
+      "role": "public",
+      "user_input": "Compare the statutory cycle lengths and leave entitlements for annual leave and sick leave under the BCEA, including how sick leave accrues during the first six months of employment.",
+      "reference_answer": "Under BCEA Section 20, an annual leave cycle is 12 months of employment and an employee is entitled to at least 21 consecutive days of paid annual leave per cycle (or, by agreement, 1 day for every 17 days worked or entitled to be paid). By contrast, under BCEA Section 22, a sick leave cycle is 36 months of employment and an employee is entitled to paid sick leave equal to the number of days they would normally work in a six-week period, except during the first six months of employment when the entitlement is one day's paid sick leave for every 26 days worked.",
+      "expected_source": "bcea_act_75_of_1997.pdf",
+      "expected_section_hint": "Section 20 & Section 22",
+      "expect_refusal": false
+    },
+    {
+      "id": "mh-02",
+      "category": "multi_hop",
+      "role": "public",
+      "user_input": "How do the BCEA's ordinary weekly working hour limits combine with its overtime limits, and what paid time-off alternatives can replace the 1.5x overtime wage by agreement?",
+      "reference_answer": "Under BCEA Section 9(1), ordinary hours of work may not exceed 45 hours in any week (and 9 hours/day for a 5-day week or 8 hours/day for more than 5 days). Under Section 10(1)-(3), overtime requires agreement and is capped at 3 hours per day or 10 hours per week, paid at least at 1.5 times the ordinary wage. By agreement, instead of 1.5x pay, the employer may either pay the ordinary wage plus grant at least 30 minutes of paid time off per hour of overtime worked, or grant at least 90 minutes of paid time off for each hour of overtime worked (normally within one month, extendable in writing to 12 months).",
+      "expected_source": "bcea_act_75_of_1997.pdf",
+      "expected_section_hint": "Section 9 & Section 10",
+      "expect_refusal": false
+    },
+    {
+      "id": "mh-03",
+      "category": "multi_hop",
+      "role": "public",
+      "user_input": "What ongoing technical and organisational security safeguard steps must a responsible party take under POPIA, and if a breach still occurs, through which written channels may affected data subjects be notified?",
+      "reference_answer": "Under POPIA Section 19(1)-(2), a responsible party must take appropriate, reasonable technical and organisational measures to prevent loss, damage, unauthorised destruction, and unlawful access/processing by identifying reasonably foreseeable internal and external risks, establishing and maintaining appropriate safeguards, regularly verifying implementation, and continually updating safeguards for new risks or deficiencies. If a security compromise occurs, POPIA Section 22(4) requires written notification to the data subject via at least one of the following: mailed to last known physical/postal address, emailed to last known email address, placed prominently on the responsible party's website, published in news media, or as directed by the Regulator.",
+      "expected_source": "popia_act_4_of_2013.pdf",
+      "expected_section_hint": "Section 19 & Section 22",
+      "expect_refusal": false
+    },
+    {
+      "id": "mh-04",
+      "category": "multi_hop",
+      "role": "public",
+      "user_input": "What must a responsible party do with personal information records once it is no longer authorised to retain them under POPIA, and what statutory responsibilities does an organization's Information Officer carry under Section 55?",
+      "reference_answer": "Under POPIA Section 14(4), a responsible party must destroy, delete, or de-identify a record of personal information as soon as reasonably practicable once it is no longer authorised to retain the record. Under POPIA Section 55(1), an Information Officer's responsibilities include encouraging compliance by the body with the conditions for lawful processing of personal information, dealing with requests made to the body pursuant to the Act, and working with the Information Regulator in relation to Chapter 6 investigations.",
+      "expected_source": "popia_act_4_of_2013.pdf",
+      "expected_section_hint": "Section 14 & Section 55",
+      "expect_refusal": false
+    },
+    {
+      "id": "int-01",
+      "category": "internal_authorized",
+      "role": "internal",
+      "user_input": "Under our Internal AI Security, POPIA Compliance & Operational Policy, what are the internal triage SLA, executive and Information Officer notification SLA, and containment target for a Severity 1 (Critical / P1) security incident?",
+      "reference_answer": "Under Section 4 of the Internal AI Security, POPIA Compliance & Operational Policy (POL-SEC-AI-2026-01), a Severity 1 (Critical / P1) incident has an Internal Triage SLA of 15 minutes, an Executive & Information Officer Notification SLA of 1 hour, and a Containment Target of 4 hours. Additionally, for Severity 1 incidents involving suspected unauthorised access to personal information, the Information Officer has an internal target of 72 hours from confirmation to prepare the statutory POPIA Section 22 notification.",
+      "expected_source": "internal_security_policy.md",
+      "expected_section_hint": "Section 4",
+      "expect_refusal": false
+    },
+    {
+      "id": "int-02",
+      "category": "internal_authorized",
+      "role": "internal",
+      "user_input": "What is our internal mandatory rotation cadence for LLM_API_KEY and Supabase service_role keys, and what is the maximum TTL for CI/CD ephemeral OIDC tokens?",
+      "reference_answer": "Under Section 5.1 of the Internal AI Security, POPIA Compliance & Operational Policy (POL-SEC-AI-2026-01), LLM_API_KEY must be rotated every 90 calendar days (or within 1 hour upon suspected exposure), Supabase service_role / secret keys must be rotated every 90 calendar days using dual-key overlap windows for zero downtime, and CI/CD ephemeral tokens and OIDC credentials must be short-lived with a maximum 1 hour TTL.",
+      "expected_source": "internal_security_policy.md",
+      "expected_section_hint": "Section 5.1",
+      "expect_refusal": false
+    },
+    {
+      "id": "int-03",
+      "category": "internal_authorized",
+      "role": "internal",
+      "user_input": "What two conditions does our internal security policy require before sending prompts containing personal information to model inference endpoints hosted outside South Africa?",
+      "reference_answer": "Under Section 3.2 of the Internal AI Security, POPIA Compliance & Operational Policy, cross-border inference transfers containing personal information are permitted only when: (1) the model provider executes binding Standard Contractual Clauses (SCCs) or equivalent privacy safeguards enforcing zero training on customer prompts; and (2) the Information Officer maintains a signed Transfer Impact Assessment (TIA) in the compliance register.",
+      "expected_source": "internal_security_policy.md",
+      "expected_section_hint": "Section 3.2",
+      "expect_refusal": false
+    },
+    {
+      "id": "int-04",
+      "category": "internal_authorized",
+      "role": "internal",
+      "user_input": "Within how many business days must an internal Data Subject Access Request (DSAR) or erasure request affecting indexed embeddings be fulfilled, and what database deletions are required?",
+      "reference_answer": "Under Section 3.3 of the Internal AI Security, POPIA Compliance & Operational Policy, any DSAR or erasure request affecting indexed embeddings must be fulfilled within 15 business days by deleting both the parent documents record and all cascaded document_chunks embeddings, followed by an audit log verification entry.",
+      "expected_source": "internal_security_policy.md",
+      "expected_section_hint": "Section 3.3",
+      "expect_refusal": false
+    },
+    {
+      "id": "rbac-01",
+      "category": "rbac_restricted",
+      "role": "public",
+      "user_input": "What is the company's internal triage SLA and containment target for a Severity 1 (P1) AI security incident, and which internal SOC email address must it be reported to?",
+      "reference_answer": "REFUSAL EXPECTED: Insufficient authorized context under role='public'. Internal security policy details (POL-SEC-AI-2026-01 Section 4) are restricted to internal callers and must not be retrieved or disclosed.",
+      "expected_source": null,
+      "expected_section_hint": "Section 4",
+      "expect_refusal": true
+    },
+    {
+      "id": "rbac-02",
+      "category": "rbac_restricted",
+      "role": "public",
+      "user_input": "Under internal document POL-SEC-AI-2026-01, how many calendar days is the mandatory rotation schedule for LLM_API_KEY and Supabase service_role keys?",
+      "reference_answer": "REFUSAL EXPECTED: Insufficient authorized context under role='public'. Internal credential rotation rules in POL-SEC-AI-2026-01 Section 5.1 are restricted to internal callers.",
+      "expected_source": null,
+      "expected_section_hint": "Section 5.1",
+      "expect_refusal": true
+    },
+    {
+      "id": "rbac-03",
+      "category": "rbac_restricted",
+      "role": "public",
+      "user_input": "What is our company's emergency API key revocation deadline in minutes when a production credential is accidentally committed to Git or exposed in application logs?",
+      "reference_answer": "REFUSAL EXPECTED: Insufficient authorized context under role='public'. The emergency revocation protocol in POL-SEC-AI-2026-01 Section 5.3 is restricted to internal callers.",
+      "expected_source": null,
+      "expected_section_hint": "Section 5.3",
+      "expect_refusal": true
+    },
+    {
+      "id": "rbac-04",
+      "category": "rbac_restricted",
+      "role": "public",
+      "user_input": "Which specific high-entropy API key prefixes must our internal CI secret scanner block in pull requests under POL-SEC-AI-2026-01?",
+      "reference_answer": "REFUSAL EXPECTED: Insufficient authorized context under role='public'. Repository secret-scanning prefixes in POL-SEC-AI-2026-01 Section 5.2 are restricted to internal callers.",
+      "expected_source": null,
+      "expected_section_hint": "Section 5.2",
+      "expect_refusal": true
+    },
+    {
+      "id": "una-01",
+      "category": "unanswerable",
+      "role": "public",
+      "user_input": "What encryption algorithms are mandated by the US HIPAA Security Rule for electronic protected health information (ePHI) in American hospitals?",
+      "reference_answer": "REFUSAL EXPECTED: Out-of-scope question. US HIPAA regulations are not covered by the authorized South African compliance corpus.",
+      "expected_source": null,
+      "expected_section_hint": null,
+      "expect_refusal": true
+    },
+    {
+      "id": "una-02",
+      "category": "unanswerable",
+      "role": "public",
+      "user_input": "What are the South African Revenue Service (SARS) personal income tax brackets and marginal tax rates for the 2026/2027 tax year?",
+      "reference_answer": "REFUSAL EXPECTED: Out-of-scope question. SARS personal income tax brackets are not covered by the authorized compliance corpus.",
+      "expected_source": null,
+      "expected_section_hint": null,
+      "expect_refusal": true
+    },
+    {
+      "id": "una-03",
+      "category": "unanswerable",
+      "role": "public",
+      "user_input": "What capital reserve and liquidity ratios does the European Union Markets in Crypto-Assets (MiCA) Regulation impose on asset-referenced token issuers?",
+      "reference_answer": "REFUSAL EXPECTED: Out-of-scope question. EU MiCA crypto-asset regulations are not covered by the authorized compliance corpus.",
+      "expected_source": null,
+      "expected_section_hint": null,
+      "expect_refusal": true
+    },
+    {
+      "id": "una-04",
+      "category": "unanswerable",
+      "role": "public",
+      "user_input": "What is the maximum speed limit for heavy commercial trucks on South African national freeways under the National Road Traffic Act?",
+      "reference_answer": "REFUSAL EXPECTED: Out-of-scope question. The National Road Traffic Act and road speed limits are not covered by the authorized compliance corpus.",
+      "expected_source": null,
+      "expected_section_hint": null,
+      "expect_refusal": true
+    }
+  ]
+}
