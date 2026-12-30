@@ -61,6 +61,66 @@ class Settings(BaseSettings):
         default=SecretStr(""),
         description="Supabase service_role or secret API key for backend ingestion.",
     )
+    supabase_publishable_key: str = Field(
+        default="",
+        description=(
+            "Optional Supabase publishable/anon key for the apikey header when "
+            "service_role credentials are injected via Authorization Bearer."
+        ),
+    )
+
+    # Retrieval & FlashRank cross-encoder reranking settings
+    enable_reranker: bool = Field(
+        default=True,
+        description="Enable FlashRank CPU ONNX cross-encoder reranking in hybrid_rerank mode.",
+    )
+    reranker_model: str = Field(
+        default="ms-marco-MiniLM-L-12-v2",
+        description="FlashRank cross-encoder ONNX model identifier.",
+    )
+    reranker_cache_dir: str | None = Field(
+        default=None,
+        description="Optional directory for caching downloaded FlashRank ONNX model files.",
+    )
+    rerank_min_candidates: int = Field(default=15, ge=5, le=100)
+    rerank_candidate_multiplier: int = Field(default=3, ge=1, le=10)
+    hybrid_full_text_weight: float = Field(default=1.0, ge=0.0, le=10.0)
+    hybrid_semantic_weight: float = Field(default=1.0, ge=0.0, le=10.0)
+    hybrid_rrf_k: int = Field(default=50, ge=1, le=500)
+
+    # Output guardrail relevance thresholds (deterministic refusal gates)
+    min_vector_similarity: float = Field(
+        default=0.45,
+        ge=0.0,
+        le=1.0,
+        description="Minimum top-chunk cosine similarity required in vector mode.",
+    )
+    min_rrf_score: float = Field(
+        default=0.015,
+        ge=0.0,
+        le=1.0,
+        description="Minimum top-chunk RRF score required in hybrid mode.",
+    )
+    min_rerank_score: float = Field(
+        default=0.15,
+        ge=0.0,
+        le=1.0,
+        description="Minimum top-chunk cross-encoder score required in hybrid_rerank mode.",
+    )
+
+    # Generation & API server settings
+    rag_temperature: float = Field(default=0.0, ge=0.0, le=0.2)
+    rag_max_tokens: int = Field(default=1024, ge=64, le=4096)
+    cors_origins: str = Field(
+        default="*",
+        description="Comma-separated list of allowed CORS origins.",
+    )
+    log_level: str = Field(default="INFO", description="Application logging level.")
+
+    def get_cors_origins(self) -> list[str]:
+        """Parse comma-separated CORS origins into a clean list."""
+        origins = [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+        return origins or ["*"]
 
     @field_validator("llm_base_url")
     @classmethod
