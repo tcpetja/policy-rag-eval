@@ -8,6 +8,7 @@ import random
 import re
 import time
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from openai import APIConnectionError, APIStatusError, OpenAI, RateLimitError
@@ -18,6 +19,16 @@ logger = logging.getLogger(__name__)
 
 _GEMINI_RETRY_IN_RE = re.compile(r"retry in\s+(\d+(?:\.\d+)?)s", re.IGNORECASE)
 _GEMINI_RETRY_DELAY_RE = re.compile(r"['\"]retryDelay['\"]\s*:\s*['\"](\d+(?:\.\d+)?)s['\"]")
+
+
+@dataclass(frozen=True)
+class ChatCompletionResult:
+    """Structured chat completion payload with token accounting."""
+
+    content: str
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    model: str = ""
 
 
 def l2_normalize(vector: Sequence[float]) -> list[float]:
@@ -223,14 +234,14 @@ class OpenAICompatibleClient:
         """Embed a single text string and return its L2-normalized vector."""
         return self.embed_texts([text], batch_size=1, request_delay_seconds=0.0)[0]
 
-    def chat_completion(
+    def chat_completion_with_usage(
         self,
         messages: Sequence[dict[str, str]],
         *,
         temperature: float = 0.0,
         max_tokens: int | None = None,
-    ) -> str:
-        """Generate a chat completion via the OpenAI-compatible endpoint."""
+    ) -> ChatCompletionResult:
+        """Generate a chat completion and return text along with token usage telemetry."""
         payload: dict[str, Any] = {
             "model": self.llm_model,
             "messages": list(messages),
@@ -243,5 +254,27 @@ class OpenAICompatibleClient:
             "chat.completions.create",
             lambda: self._client.chat.completions.create(**payload),
         )
-        content = response.choices[0].message.content
-        return content or ""
+        content = response.choices[0].message.content or ""
+        usage = getattr(response, "usage", None)
+        prompt_tokens = int(getattr(usage, "prompt_tokens", 0) or 0)
+        completion_tokens = int(getattr(usage, "completion_tokens", 0) or 0)
+        return ChatCompletionResult(
+            content=content,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            model=str(getattr(response, "model", None) or self.llm_model),
+        )
+
+    def chat_completion(
+        self,
+        messages: Sequence[dict[str, str]],
+        *,
+        temperature: float = 0.0,
+        max_tokens: int | None = None,
+    ) -> str:
+        """Generate a chat completion via the OpenAI-compatible endpoint."""
+        return self.chat_completion_with_usage(
+            messages,
+            temperature=temperature,
+            max_tokens=max_tokens,
+        ).content
