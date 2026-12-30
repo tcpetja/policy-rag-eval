@@ -270,21 +270,26 @@ class RagasJudge:
             _make_async_client(judge_rpm) if ret_model != gen_model else self._async_client
         )
 
-        self._judge_llm = llm_factory(
-            model=gen_model,
-            provider="openai",
-            client=self._async_client,
-            mode=instructor.Mode.JSON,
-            max_tokens=8192,
-        )
-        self._retrieval_judge_llm = (
-            llm_factory(
-                model=ret_model,
-                provider="openai",
-                client=self._retrieval_async_client,
-                mode=instructor.Mode.JSON,
-                max_tokens=8192,
+        def _build_judge_llm(model_name: str, client: AsyncOpenAI) -> Any:
+            instructor_mode = (
+                instructor.Mode.MD_JSON
+                if model_name.lower().startswith("gemma")
+                else instructor.Mode.JSON
             )
+            kwargs: dict[str, Any] = {"max_tokens": 8192}
+            if settings.llm_reasoning_effort:
+                kwargs["reasoning_effort"] = settings.llm_reasoning_effort
+            return llm_factory(
+                model=model_name,
+                provider="openai",
+                client=client,
+                mode=instructor_mode,
+                **kwargs,
+            )
+
+        self._judge_llm = _build_judge_llm(gen_model, self._async_client)
+        self._retrieval_judge_llm = (
+            _build_judge_llm(ret_model, self._retrieval_async_client)
             if ret_model != gen_model
             else self._judge_llm
         )
