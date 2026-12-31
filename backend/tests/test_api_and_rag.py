@@ -530,3 +530,18 @@ def test_chat_completion_with_usage_extracts_token_counts() -> None:
     assert result.content == "Grounded answer"
     assert result.prompt_tokens == 321
     assert result.completion_tokens == 54
+
+
+def test_resolve_reranker_cache_dir_defaults_to_tmp_on_vercel(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("VERCEL", raising=False)
+    default_cfg = Settings(_env_file=None, reranker_cache_dir=None)  # type: ignore[call-arg]
+    assert default_cfg.resolve_reranker_cache_dir() is None
+
+    monkeypatch.setenv("VERCEL", "1")
+    vercel_cfg = Settings(_env_file=None, reranker_cache_dir=None)  # type: ignore[call-arg]
+    assert vercel_cfg.resolve_reranker_cache_dir() == "/tmp/flashrank"
+
+    explicit_cfg = Settings(_env_file=None, reranker_cache_dir="/custom/cache")  # type: ignore[call-arg]
+    assert explicit_cfg.resolve_reranker_cache_dir() == "/custom/cache"

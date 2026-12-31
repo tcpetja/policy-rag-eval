@@ -1,4 +1,4 @@
-.PHONY: lint format test download-corpus ingest run-api eval-smoke eval-all eval-compare eval-gate
+.PHONY: lint format test download-corpus ingest run-api run-ui sync-benchmarks eval-smoke eval-all eval-compare eval-gate
 
 PYTHON ?= python3
 
@@ -21,6 +21,12 @@ ingest:
 
 run-api:
 	uvicorn app.main:app --app-dir backend --reload
+
+run-ui:
+	npm --prefix frontend run dev
+
+sync-benchmarks:
+	$(PYTHON) scripts/sync_benchmarks.py
 
 eval-smoke:
 	PYTHONPATH=backend:. $(PYTHON) evals/run_eval.py --mode hybrid_rerank --experiment-name smoke --limit 10

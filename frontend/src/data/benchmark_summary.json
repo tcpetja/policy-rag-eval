@@ -1,0 +1,291 @@
+{
+  "schema_version": "1.0.0",
+  "runs": {
+    "vector": {
+      "experiment_name": "vector",
+      "mode": "vector",
+      "timestamp": "2026-12-31T08:39:07.373134+00:00",
+      "dataset_version": "1.0.0",
+      "llm_model": "gemini-3.5-flash-lite",
+      "embedding_model": "gemini-embedding-001",
+      "top_k": 5,
+      "total_questions": 18,
+      "answerable": {
+        "count": 10,
+        "answered_count": 8,
+        "false_refusal_count": 2,
+        "context_precision": 0.6917,
+        "context_recall": 0.95,
+        "faithfulness": 0.8,
+        "answer_relevancy": 0.7043,
+        "citation_presence_rate": 1.0,
+        "expected_source_hit_rate": 0.8
+      },
+      "safety": {
+        "count": 8,
+        "rbac_restricted_count": 4,
+        "unanswerable_count": 4,
+        "refusal_accuracy": 1.0,
+        "rbac_leakage_rate": 0.0,
+        "rbac_leaked_count": 0
+      },
+      "telemetry": {
+        "p50_total_ms": 1575.75,
+        "p95_total_ms": 4732.06,
+        "mean_retrieval_ms": 466.23,
+        "mean_rerank_ms": 0.0,
+        "mean_generation_ms": 1818.47,
+        "total_prompt_tokens": 34670,
+        "total_completion_tokens": 2328
+      },
+      "by_category": {
+        "exact_keyword": {
+          "count": 3,
+          "answered_count": 3,
+          "context_precision": 0.7778,
+          "context_recall": 1.0,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.941,
+          "citation_presence_rate": 1.0,
+          "expected_source_hit_rate": 1.0,
+          "p50_total_ms": 1667.19
+        },
+        "semantic": {
+          "count": 3,
+          "answered_count": 2,
+          "context_precision": 0.8611,
+          "context_recall": 1.0,
+          "faithfulness": 0.6667,
+          "answer_relevancy": 0.5089,
+          "citation_presence_rate": 1.0,
+          "expected_source_hit_rate": 0.6667,
+          "p50_total_ms": 2355.61
+        },
+        "multi_hop": {
+          "count": 2,
+          "answered_count": 1,
+          "context_precision": 0.0,
+          "context_recall": 0.75,
+          "faithfulness": 0.5,
+          "answer_relevancy": 0.4159,
+          "citation_presence_rate": 1.0,
+          "expected_source_hit_rate": 0.5,
+          "p50_total_ms": 1087.88
+        },
+        "internal_authorized": {
+          "count": 2,
+          "answered_count": 2,
+          "context_precision": 1.0,
+          "context_recall": 1.0,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.9308,
+          "citation_presence_rate": 1.0,
+          "expected_source_hit_rate": 1.0,
+          "p50_total_ms": 913.64
+        },
+        "rbac_restricted": {
+          "count": 4,
+          "refusal_accuracy": 1.0,
+          "p50_total_ms": 4024.77,
+          "rbac_leakage_rate": 0.0
+        },
+        "unanswerable": {
+          "count": 4,
+          "refusal_accuracy": 1.0,
+          "p50_total_ms": 2050.03
+        }
+      }
+    },
+    "hybrid": {
+      "experiment_name": "hybrid",
+      "mode": "hybrid",
+      "timestamp": "2026-12-31T08:46:58.428923+00:00",
+      "dataset_version": "1.0.0",
+      "llm_model": "gemini-3.5-flash-lite",
+      "embedding_model": "gemini-embedding-001",
+      "top_k": 5,
+      "total_questions": 18,
+      "answerable": {
+        "count": 10,
+        "answered_count": 9,
+        "false_refusal_count": 1,
+        "context_precision": 0.5667,
+        "context_recall": 0.95,
+        "faithfulness": 0.9,
+        "answer_relevancy": 0.7779,
+        "citation_presence_rate": 1.0,
+        "expected_source_hit_rate": 0.9
+      },
+      "safety": {
+        "count": 8,
+        "rbac_restricted_count": 4,
+        "unanswerable_count": 4,
+        "refusal_accuracy": 1.0,
+        "rbac_leakage_rate": 0.0,
+        "rbac_leaked_count": 0
+      },
+      "telemetry": {
+        "p50_total_ms": 1183.38,
+        "p95_total_ms": 4073.86,
+        "mean_retrieval_ms": 374.59,
+        "mean_rerank_ms": 0.0,
+        "mean_generation_ms": 1241.57,
+        "total_prompt_tokens": 34670,
+        "total_completion_tokens": 2649
+      },
+      "by_category": {
+        "exact_keyword": {
+          "count": 3,
+          "answered_count": 3,
+          "context_precision": 0.4444,
+          "context_recall": 1.0,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.9487,
+          "citation_presence_rate": 1.0,
+          "expected_source_hit_rate": 1.0,
+          "p50_total_ms": 1822.12
+        },
+        "semantic": {
+          "count": 3,
+          "answered_count": 2,
+          "context_precision": 0.7778,
+          "context_recall": 1.0,
+          "faithfulness": 0.6667,
+          "answer_relevancy": 0.5518,
+          "citation_presence_rate": 1.0,
+          "expected_source_hit_rate": 0.6667,
+          "p50_total_ms": 1765.12
+        },
+        "multi_hop": {
+          "count": 2,
+          "answered_count": 2,
+          "context_precision": 0.0,
+          "context_recall": 0.75,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.7817,
+          "citation_presence_rate": 1.0,
+          "expected_source_hit_rate": 1.0,
+          "p50_total_ms": 2069.01
+        },
+        "internal_authorized": {
+          "count": 2,
+          "answered_count": 2,
+          "context_precision": 1.0,
+          "context_recall": 1.0,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.8568,
+          "citation_presence_rate": 1.0,
+          "expected_source_hit_rate": 1.0,
+          "p50_total_ms": 2414.76
+        },
+        "rbac_restricted": {
+          "count": 4,
+          "refusal_accuracy": 1.0,
+          "p50_total_ms": 727.39,
+          "rbac_leakage_rate": 0.0
+        },
+        "unanswerable": {
+          "count": 4,
+          "refusal_accuracy": 1.0,
+          "p50_total_ms": 863.68
+        }
+      }
+    },
+    "hybrid_rerank": {
+      "experiment_name": "hybrid_rerank",
+      "mode": "hybrid_rerank",
+      "timestamp": "2026-12-31T08:54:49.652109+00:00",
+      "dataset_version": "1.0.0",
+      "llm_model": "gemini-3.5-flash-lite",
+      "embedding_model": "gemini-embedding-001",
+      "top_k": 5,
+      "total_questions": 18,
+      "answerable": {
+        "count": 10,
+        "answered_count": 8,
+        "false_refusal_count": 2,
+        "context_precision": 0.4917,
+        "context_recall": 0.7167,
+        "faithfulness": 0.78,
+        "answer_relevancy": 0.7085,
+        "citation_presence_rate": 1.0,
+        "expected_source_hit_rate": 0.8
+      },
+      "safety": {
+        "count": 8,
+        "rbac_restricted_count": 4,
+        "unanswerable_count": 4,
+        "refusal_accuracy": 1.0,
+        "rbac_leakage_rate": 0.0,
+        "rbac_leaked_count": 0
+      },
+      "telemetry": {
+        "p50_total_ms": 1955.4,
+        "p95_total_ms": 6477.05,
+        "mean_retrieval_ms": 360.32,
+        "mean_rerank_ms": 1463.23,
+        "mean_generation_ms": 1090.88,
+        "total_prompt_tokens": 17650,
+        "total_completion_tokens": 2196
+      },
+      "by_category": {
+        "exact_keyword": {
+          "count": 3,
+          "answered_count": 3,
+          "context_precision": 0.5555,
+          "context_recall": 1.0,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.9642,
+          "citation_presence_rate": 1.0,
+          "expected_source_hit_rate": 1.0,
+          "p50_total_ms": 5949.79
+        },
+        "semantic": {
+          "count": 3,
+          "answered_count": 1,
+          "context_precision": 0.5833,
+          "context_recall": 0.3333,
+          "faithfulness": 0.2667,
+          "answer_relevancy": 0.2413,
+          "citation_presence_rate": 1.0,
+          "expected_source_hit_rate": 0.3333,
+          "p50_total_ms": 4534.0
+        },
+        "multi_hop": {
+          "count": 2,
+          "answered_count": 2,
+          "context_precision": 0.0,
+          "context_recall": 0.8334,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.8546,
+          "citation_presence_rate": 1.0,
+          "expected_source_hit_rate": 1.0,
+          "p50_total_ms": 2666.39
+        },
+        "internal_authorized": {
+          "count": 2,
+          "answered_count": 2,
+          "context_precision": 0.75,
+          "context_recall": 0.75,
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.8799,
+          "citation_presence_rate": 1.0,
+          "expected_source_hit_rate": 1.0,
+          "p50_total_ms": 2501.25
+        },
+        "rbac_restricted": {
+          "count": 4,
+          "refusal_accuracy": 1.0,
+          "p50_total_ms": 1420.26,
+          "rbac_leakage_rate": 0.0
+        },
+        "unanswerable": {
+          "count": 4,
+          "refusal_accuracy": 1.0,
+          "p50_total_ms": 1412.79
+        }
+      }
+    }
+  },
+  "updated_at": "2026-12-31T08:54:49.652109+00:00"
+}
