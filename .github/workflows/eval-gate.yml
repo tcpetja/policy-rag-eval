@@ -1,0 +1,105 @@
+name: Eval Quality Gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Retrieval mode to benchmark"
+        required: true
+        default: "hybrid_rerank"
+        type: choice
+        options:
+          - hybrid_rerank
+          - hybrid
+          - vector
+      limit:
+        description: "Balanced question cap across all 6 categories (use 30 for full dataset)"
+        required: true
+        default: "10"
+        type: string
+  pull_request:
+    types: [labeled]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  live-eval-gate:
+    name: Live Ragas & RBAC Quality Gate
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && github.event.label.name == 'run-live-eval')
+
+    env:
+      EVAL_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'hybrid_rerank' }}
+      EVAL_LIMIT: ${{ github.event_name == 'workflow_dispatch' && inputs.limit || '10' }}
+      PYTHONPATH: backend:.
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: |
+            backend/requirements.txt
+            evals/requirements-eval.txt
+
+      - name: Install backend and evaluation dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt -r evals/requirements-eval.txt
+
+      - name: Run live Ragas + deterministic RBAC evaluation
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          python evals/run_eval.py \
+            --mode "${EVAL_MODE}" \
+            --experiment-name "ci_${EVAL_MODE}" \
+            --limit "${EVAL_LIMIT}" \
+            --max-workers 1 \
+            --delay-seconds 1.0 \
+            --output-dir evals/experiments/ci_run \
+            --no-resume
+
+      - name: Render benchmark Markdown table
+        run: |
+          python evals/compare_runs.py \
+            --summary evals/experiments/ci_run/summary.json \
+            --write-markdown evals/experiments/ci_run/benchmark_table.md
+
+      - name: Post benchmark table to GitHub Step Summary
+        if: always() && hashFiles('evals/experiments/ci_run/benchmark_table.md') != ''
+        run: |
+          cat evals/experiments/ci_run/benchmark_table.md >> "${GITHUB_STEP_SUMMARY}"
+          echo "" >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Enforce CI quality thresholds
+        run: |
+          set -o pipefail
+          python evals/check_gate.py \
+            --summary evals/experiments/ci_run/summary.json \
+            --experiment "ci_${EVAL_MODE}" | tee evals/experiments/ci_run/gate_report.md
+          cat evals/experiments/ci_run/gate_report.md >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Upload evaluation artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-gate-${{ github.run_id }}
+          path: |
+            evals/experiments/ci_run/*.csv
+            evals/experiments/ci_run/summary.json
+            evals/experiments/ci_run/benchmark_table.md
+            evals/experiments/ci_run/gate_report.md
+          if-no-files-found: ignore
+          retention-days: 14

@@ -249,6 +249,8 @@ class OpenAICompatibleClient:
         }
         if max_tokens is not None:
             payload["max_tokens"] = max_tokens
+        if self._settings.llm_reasoning_effort:
+            payload["reasoning_effort"] = self._settings.llm_reasoning_effort
 
         response = self._execute_with_retry(
             "chat.completions.create",

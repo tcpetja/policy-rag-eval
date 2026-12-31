@@ -34,6 +34,10 @@ class Settings(BaseSettings):
         default="gemini-3.5-flash-lite",
         description="Chat/generation model identifier.",
     )
+    llm_reasoning_effort: str | None = Field(
+        default=None,
+        description="Optional OpenAI-compatible reasoning_effort override (e.g. 'none', 'low').",
+    )
     embedding_model: str = Field(
         default="gemini-embedding-001",
         description="Embedding model identifier.",

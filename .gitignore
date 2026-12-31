@@ -32,3 +32,6 @@ out/
 Thumbs.db
 .vscode/
 .idea/
+
+# Ephemeral evaluation resume checkpoints (final CSVs & summary.json are tracked)
+evals/experiments/*.checkpoint.jsonl
