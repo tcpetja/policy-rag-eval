@@ -130,8 +130,15 @@ def check_rbac_leakage(
 def select_balanced_questions(
     questions: Sequence[GoldenEvalQuestion],
     limit: int | None,
+    *,
+    include_all_safety: bool = False,
 ) -> list[GoldenEvalQuestion]:
-    """Select up to `limit` questions using deterministic round-robin sampling across categories."""
+    """Select up to `limit` questions using deterministic round-robin sampling across categories.
+
+    When ``include_all_safety=True``, all ``rbac_restricted`` and ``unanswerable`` cases are
+    included first (up to ``limit``), and the remaining slots are filled round-robin across
+    the 4 answerable categories so security/refusal coverage stays 100%.
+    """
     if limit is None or limit >= len(questions):
         return list(questions)
     if limit <= 0:
@@ -141,8 +148,39 @@ def select_balanced_questions(
     for question in questions:
         buckets[question.category].append(question)
 
+    if include_all_safety:
+        safety_selected: list[GoldenEvalQuestion] = []
+        for cat in ("rbac_restricted", "unanswerable"):
+            safety_selected.extend(buckets.get(cat, []))
+        if len(safety_selected) >= limit:
+            return safety_selected[:limit]
+
+        answerable_quota = limit - len(safety_selected)
+        answerable_order: tuple[EvalCategory, ...] = (
+            "exact_keyword",
+            "semantic",
+            "multi_hop",
+            "internal_authorized",
+        )
+        answerable_selected: list[GoldenEvalQuestion] = []
+        offsets: dict[EvalCategory, int] = dict.fromkeys(answerable_order, 0)
+        while len(answerable_selected) < answerable_quota:
+            progressed = False
+            for category in answerable_order:
+                bucket = buckets.get(category, [])
+                idx = offsets[category]
+                if idx < len(bucket):
+                    answerable_selected.append(bucket[idx])
+                    offsets[category] = idx + 1
+                    progressed = True
+                    if len(answerable_selected) >= answerable_quota:
+                        break
+            if not progressed:
+                break
+        return answerable_selected + safety_selected
+
     selected: list[GoldenEvalQuestion] = []
-    offsets: dict[EvalCategory, int] = dict.fromkeys(CATEGORY_ORDER, 0)
+    offsets = dict.fromkeys(CATEGORY_ORDER, 0)
 
     while len(selected) < limit:
         progressed = False

@@ -646,7 +646,11 @@ async def run_evaluation(args: argparse.Namespace) -> dict[str, Any]:
     """Orchestrate dataset loading, checkpointed execution, CSV export, and summary upsert."""
     settings = Settings()
     dataset = load_golden_dataset(args.dataset)
-    questions = select_balanced_questions(dataset.questions, args.limit)
+    questions = select_balanced_questions(
+        dataset.questions,
+        args.limit,
+        include_all_safety=args.include_all_safety,
+    )
     mode = RetrievalMode(args.mode)
     experiment_name = args.experiment_name or mode.value
 
@@ -785,6 +789,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
         type=int,
         default=None,
         help="Optional balanced question cap across all 6 categories (useful for CI smoke runs).",
+    )
+    parser.add_argument(
+        "--include-all-safety",
+        action="store_true",
+        help="With --limit, keep 100% of rbac_restricted and unanswerable cases first.",
     )
     parser.add_argument(
         "--top-k",

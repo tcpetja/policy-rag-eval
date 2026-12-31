@@ -78,8 +78,24 @@ def format_comparison_markdown(runs: Sequence[dict[str, Any]]) -> str:
     if not runs:
         raise ValueError("Cannot format benchmark comparison from an empty run list.")
 
+    first_run = runs[0]
+    total_q = int(first_run.get("total_questions", 0))
+    llm_model = first_run.get("llm_model", "unknown")
+    embedding_model = first_run.get("embedding_model", "unknown")
+    sample_note = (
+        f"`n={total_q}` balanced stratified sample of the 30-question golden set "
+        "(all 6 categories, including 100% of `rbac_restricted` and `unanswerable` cases)"
+        if 0 < total_q < 30
+        else f"`n={total_q}` full golden evaluation dataset"
+    )
+
     lines: list[str] = [
         "# Multi-Mode Retrieval & Guardrail Benchmark Results",
+        "",
+        (
+            f"> **Configuration:** LLM `{llm_model}` | Embeddings `{embedding_model}` | "
+            f"Evaluation set: {sample_note}"
+        ),
         "",
         "## Overall Comparison (`vector` vs. `hybrid` vs. `hybrid_rerank`)",
         "",

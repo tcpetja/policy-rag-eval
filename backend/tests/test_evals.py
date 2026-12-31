@@ -161,6 +161,18 @@ def test_balanced_sampling_covers_all_six_categories() -> None:
     categories_present = {q.category for q in sampled}
     assert categories_present == set(EXPECTED_CATEGORY_COUNTS.keys())
 
+    stratified = select_balanced_questions(dataset.questions, limit=18, include_all_safety=True)
+    assert len(stratified) == 18
+    counts = {
+        cat: sum(1 for q in stratified if q.category == cat) for cat in EXPECTED_CATEGORY_COUNTS
+    }
+    assert counts["rbac_restricted"] == 4
+    assert counts["unanswerable"] == 4
+    assert counts["exact_keyword"] == 3
+    assert counts["semantic"] == 3
+    assert counts["multi_hop"] == 2
+    assert counts["internal_authorized"] == 2
+
 
 def test_summarize_records_separates_answerable_and_safety_metrics() -> None:
     records = [
