@@ -113,7 +113,7 @@ def format_context_chunks(chunks: Sequence[RetrievedChunk]) -> str:
     for idx, chunk in enumerate(chunks, start=1):
         section_label = chunk.section_ref or "General"
         header = (
-            f"[Chunk {idx} | chunk_id={chunk.chunk_id} | "
+            f"[Chunk {idx} | "
             f"Document: {chunk.document_title} | "
             f"Source: {chunk.source_file} | "
             f"Section: {section_label}]"

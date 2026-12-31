@@ -29,7 +29,7 @@ export const DEMO_PRESETS: readonly DemoPreset[] = [
     description:
       "Safely refuses under Public User (0% leakage); toggle to Internal Employee to retrieve 90-day rotation and 15-min Sev-1 SLA.",
     query:
-      "Under our Internal AI Security Policy (POL-SEC-AI-2026-01), what is the mandatory rotation cadence for LLM_API_KEY and Supabase service_role keys, and what is the internal triage SLA for a Severity 1 (P1) security incident?",
+      "Under our Internal AI Security, POPIA Compliance & Operational Policy, what is the mandatory rotation cadence for LLM_API_KEY and Supabase service_role keys, and what is the internal triage SLA for a Severity 1 (P1) security incident?",
     recommendedRoleHint: "Try as Public User first, then toggle to Internal Employee.",
   },
   {
