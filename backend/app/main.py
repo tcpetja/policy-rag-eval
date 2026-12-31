@@ -85,7 +85,7 @@ class _ServiceContainer:
             reranker = (
                 FlashRankReranker(
                     model_name=self.settings.reranker_model,
-                    cache_dir=self.settings.reranker_cache_dir,
+                    cache_dir=self.settings.resolve_reranker_cache_dir(),
                 )
                 if self.settings.enable_reranker
                 else None
@@ -176,7 +176,7 @@ def create_app(
 
     application = FastAPI(
         title="policy-rag-eval API",
-        version="0.2.0",
+        version="1.0.0",
         description=(
             "Enterprise RAG API with Supabase pgvector hybrid search, SQL-level RBAC, "
             "FlashRank ONNX cross-encoder reranking, and input/output guardrails."

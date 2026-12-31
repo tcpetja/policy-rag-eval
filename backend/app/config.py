@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -125,6 +126,14 @@ class Settings(BaseSettings):
         """Parse comma-separated CORS origins into a clean list."""
         origins = [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
         return origins or ["*"]
+
+    def resolve_reranker_cache_dir(self) -> str | None:
+        """Return configured FlashRank cache dir, defaulting to /tmp/flashrank on Vercel."""
+        if self.reranker_cache_dir and self.reranker_cache_dir.strip():
+            return self.reranker_cache_dir.strip()
+        if os.environ.get("VERCEL"):
+            return "/tmp/flashrank"
+        return None
 
     @field_validator("llm_base_url")
     @classmethod
